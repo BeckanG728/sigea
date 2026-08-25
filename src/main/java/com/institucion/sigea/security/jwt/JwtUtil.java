@@ -18,6 +18,10 @@ public class JwtUtil {
     private static final String CLAIM_USERNAME = "username";
     private static final String CLAIM_ROLE = "role";
     private static final String CLAIM_2FA = "2fa";
+    private static final String CLAIM_TYPE = "type";
+
+    public static final String TYPE_ACCESS = "access";
+    public static final String TYPE_REFRESH = "refresh";
 
     private final JwtProperties jwtProperties;
 
@@ -27,14 +31,27 @@ public class JwtUtil {
 
     public String generateToken(Long userId, String username, String role, boolean twoFactorVerified) {
         Date now = new Date();
-        // JWT_EXPIRATION viene en segundos (ver README); Date.getTime() trabaja en milisegundos.
-        Date expiry = new Date(now.getTime() + jwtProperties.expiration() * 1000);
+        Date expiry = new Date(now.getTime() + jwtProperties.expiration());
 
         return Jwts.builder()
                 .subject(userId.toString())
                 .claim(CLAIM_USERNAME, username)
                 .claim(CLAIM_ROLE, role)
                 .claim(CLAIM_2FA, twoFactorVerified)
+                .claim(CLAIM_TYPE, TYPE_ACCESS)
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(getSigningKey(), Jwts.SIG.HS256)
+                .compact();
+    }
+
+    public String generateRefreshToken(Long userId) {
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + jwtProperties.refreshExpiration());
+
+        return Jwts.builder()
+                .subject(userId.toString())
+                .claim(CLAIM_TYPE, TYPE_REFRESH)
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
@@ -63,5 +80,9 @@ public class JwtUtil {
 
     public boolean isTwoFactorVerified(Claims claims) {
         return Boolean.TRUE.equals(claims.get(CLAIM_2FA, Boolean.class));
+    }
+
+    public String extractType(Claims claims) {
+        return claims.get(CLAIM_TYPE, String.class);
     }
 }

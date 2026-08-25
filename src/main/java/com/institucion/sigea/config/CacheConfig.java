@@ -1,6 +1,7 @@
 package com.institucion.sigea.config;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.institucion.sigea.config.properties.JwtProperties;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
@@ -21,6 +22,14 @@ public class CacheConfig {
     public static final String CACHE_OTP_INTENTOS_MATRICULA = "otpIntentosMatricula";
 
     public static final String CACHE_SESION_ECDH = "sesionEcdh";
+
+    public static final String CACHE_REFRESH_TOKENS_REVOCADOS = "refreshTokensRevocados";
+
+    private final JwtProperties jwtProperties;
+
+    public CacheConfig(JwtProperties jwtProperties) {
+        this.jwtProperties = jwtProperties;
+    }
 
     @Bean
     public CacheManager cacheManager() {
@@ -58,6 +67,12 @@ public class CacheConfig {
         manager.registerCustomCache(CACHE_USUARIOS_DESACTIVADOS,
                 Caffeine.newBuilder()
                         .expireAfterWrite(15, TimeUnit.MINUTES)
+                        .maximumSize(10000)
+                        .build());
+
+        manager.registerCustomCache(CACHE_REFRESH_TOKENS_REVOCADOS,
+                Caffeine.newBuilder()
+                        .expireAfterWrite(jwtProperties.refreshExpiration(), TimeUnit.MILLISECONDS)
                         .maximumSize(10000)
                         .build());
 
